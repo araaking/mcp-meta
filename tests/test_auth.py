@@ -134,7 +134,7 @@ def test_authorize_url_uses_facebook_v26_comma_scopes_and_locked_scope(tmp_path)
     assert provider._upstream_authorization_endpoint == "https://www.facebook.com/v26.0/dialog/oauth"  # noqa: SLF001
     assert provider._upstream_token_endpoint == "https://graph.facebook.com/v26.0/oauth/access_token"  # noqa: SLF001
     url = provider._build_upstream_authorize_url("txn1", {"scopes": ["business_management", "ads_management"]})  # noqa: SLF001
-    assert "scope=ads_read%2Cemail%2Cpages_show_list%2Cinstagram_basic" in url  # dikunci server; klien tak bisa menambah
+    assert "scope=ads_read%2Cpages_show_list" in url  # dikunci server; klien tak bisa menambah
     assert "ads_management" not in url and "business_management" not in url
     assert "code_challenge" not in url  # Facebook Login tanpa PKCE
 
@@ -265,6 +265,13 @@ async def test_removed_from_allowlist_loses_access_on_next_request(tmp_path, gra
     provider._verifier._cache = type(provider._verifier._cache)(ttl_seconds=0)  # noqa: SLF001 - matikan cache
     provider._verifier._settings = http_settings(tmp_path, allowed_emails=frozenset({"lain@example.com"}))  # noqa: SLF001
     assert await provider.load_access_token(token.access_token) is None
+
+
+def test_authorize_url_uses_config_id_for_login_for_business(tmp_path):
+    provider = MetaProvider(http_settings(tmp_path, fb_login_config_id="1234567890"))
+    url = provider._build_upstream_authorize_url("txn2", {"scopes": ["ads_management"]})  # noqa: SLF001
+    assert "config_id=1234567890" in url
+    assert "scope=" not in url and "ads_management" not in url  # izin hanya dari configuration
 
 
 def test_scopes_have_documented_reason():

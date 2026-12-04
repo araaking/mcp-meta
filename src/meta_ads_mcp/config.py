@@ -21,7 +21,7 @@ FACEBOOK_DIALOG_BASE = "https://www.facebook.com"
 #   pages_show_list    ads_get_ad_account_pages (edge promote_pages)
 #   instagram_basic    ads_get_ig_accounts (dinyatakan oleh tool official)
 # business_management TIDAK ikut default: hanya dibutuhkan ads_get_datasets dengan business_id.
-DEFAULT_SCOPES = ("ads_read", "email", "pages_show_list", "instagram_basic")
+DEFAULT_SCOPES = ("ads_read", "pages_show_list")
 REQUIRED_SCOPES = ("ads_read",)
 
 
@@ -55,6 +55,8 @@ class Settings:
     allowed_emails: frozenset[str] = frozenset()
     allowed_fb_user_ids: frozenset[str] = frozenset()
     scopes: tuple[str, ...] = DEFAULT_SCOPES
+    # Facebook Login for Business: izin diatur lewat configuration di dashboard app (config_id), bukan scope.
+    fb_login_config_id: str | None = None
     host: str = "127.0.0.1"
     port: int = 8080
     # perilaku
@@ -92,6 +94,7 @@ class Settings:
             allowed_emails=_csv(e.get("META_MCP_ALLOWED_EMAILS")),
             allowed_fb_user_ids=_csv(e.get("META_MCP_ALLOWED_FB_USER_IDS")),
             scopes=scopes,
+            fb_login_config_id=e.get("META_FB_LOGIN_CONFIG_ID") or None,
             host=e.get("META_MCP_HOST", "127.0.0.1"),
             port=int(e.get("META_MCP_PORT", e.get("PORT", "8080"))),
             usage_log_path=Path(e["META_MCP_USAGE_LOG"]) if e.get("META_MCP_USAGE_LOG") else None,

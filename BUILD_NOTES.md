@@ -113,3 +113,9 @@ Semuanya mengikuti dokumentasi/ingatan, tidak dites ke API. Harus dicoba sekali 
 - Catatan sampingan: google-ads-mcp (8771) listen di 0.0.0.0, bukan loopback. Tidak diubah, perlu dicek terpisah.
 
 Pemeriksaan: `ruff check src tests scripts` bersih, `mypy` bersih (13 file), `pytest -q` 87 lulus, 0 gagal.
+
+## Revisi v0.1.2 (4 Des 2026)
+
+- Facebook Login for Business: env baru `META_FB_LOGIN_CONFIG_ID`. Kalau diisi, URL authorize memakai `config_id` dan parameter `scope` dibuang (izin hanya dari configuration app, klien tidak bisa menambah). Test `test_authorize_url_uses_config_id_for_login_for_business`.
+- Default scope (tanpa config_id) jadi `ads_read,pages_show_list`, sesuai configuration `mcp-readonly` di app `sozo-mcp-ads`. `email` dan `instagram_basic` tidak tersedia di configuration itu, jadi allowlist pakai `META_MCP_ALLOWED_FB_USER_IDS` dan `ads_get_ig_accounts` bisa kosong.
+- `ruff`, `mypy` bersih, `pytest -q` 88 lulus.

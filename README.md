@@ -72,7 +72,8 @@ Smoke test lokal tanpa Meta (secret dummy, mati sendiri lewat PID): `.venv/bin/p
 | `META_MCP_STORAGE_ENCRYPTION_KEY` | tidak | Kunci Fernet/string untuk enkripsi storage. Default diturunkan dari signing key |
 | `META_MCP_DATA_DIR` | tidak | Default `./data`: `oauth-store/` (terenkripsi) dan `usage/usage.jsonl` |
 | `META_MCP_HOST`, `META_MCP_PORT` | tidak | Default `127.0.0.1`, `8080` (`PORT` juga dibaca). Contoh deploy memakai 8772: cek dulu port bebas |
-| `META_MCP_SCOPES` | tidak | Default `ads_read,email,pages_show_list,instagram_basic`. `ads_read` wajib |
+| `META_FB_LOGIN_CONFIG_ID` | http (disarankan) | Configuration ID Facebook Login for Business. Kalau diisi, izin diambil dari configuration itu dan `META_MCP_SCOPES` diabaikan |
+| `META_MCP_SCOPES` | tidak | Default `ads_read,pages_show_list`, dipakai hanya tanpa config_id. `ads_read` wajib |
 | `META_MCP_ALLOW_ASYNC_REPORTS` | tidak | Default `1`. `0` = tidak pernah POST ke Meta; rentang panjang + breakdown ditolak |
 | `META_MCP_TREND_DAYS` | tidak | Jendela tren, default 90 hari |
 | `META_MCP_FENCE_NAMES` | tidak | Default `0`: hanya teks bebas (body, message, title, description, caption, dst.) yang dibungkus `<untrusted_data>`, nama campaign/ad set/ad tetap polos. `1` = nama ikut dibungkus |
@@ -98,9 +99,9 @@ Belum dikerjakan; ini daftar yang perlu disiapkan Alfian. Tampilan dashboard Met
    | Scope | Dipakai oleh | Alasan |
    |---|---|---|
    | `ads_read` | semua tool | Baca insights, entitas, kreatif, audiens, log aktivitas. Satu-satunya scope wajib |
-   | `email` | allowlist | Mengambil email untuk `META_MCP_ALLOWED_EMAILS` (tidak perlu kalau hanya pakai FB user id) |
+   | `email` | allowlist | **Tidak ikut default.** Facebook Login for Business tidak menawarkan izin ini, jadi allowlist pakai `META_MCP_ALLOWED_FB_USER_IDS` |
    | `pages_show_list` | `ads_get_ad_account_pages` | Edge `promote_pages` membutuhkan akses ke Page |
-   | `instagram_basic` | `ads_get_ig_accounts` | Tool official sendiri menyatakan daftar IG kosong kalau izin ini tidak diberikan |
+   | `instagram_basic` | `ads_get_ig_accounts` | **Tidak ikut default** (tidak ada di configuration). Tanpa izin ini daftar IG bisa kosong |
    | `business_management` | `ads_get_datasets` dengan `business_id` | **Tidak ikut default.** Tambahkan lewat `META_MCP_SCOPES` hanya kalau butuh dataset per bisnis; lewat `ad_account_id` tidak perlu |
 
    Tidak pernah diminta: `ads_management`, `whatsapp_business_management`, dan semua scope tulis. Server tidak punya jalur tulis walau token punya izin tulis.

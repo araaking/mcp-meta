@@ -23,6 +23,7 @@ import logging
 import os
 import time
 from typing import Any
+from urllib.parse import parse_qsl, urlencode
 
 import httpx
 from cryptography.fernet import Fernet
@@ -231,13 +232,27 @@ class MetaProvider(OAuthProxy):
             valid_scopes=list(settings.scopes),
             forward_pkce=False,  # Facebook Login tidak memakai PKCE; PKCE klien -> server tetap berlaku
             token_endpoint_auth_method="client_secret_post",
-            # Scope dikunci server (dipisah koma sesuai Facebook), bukan dari permintaan klien.
-            extra_authorize_params={"scope": ",".join(settings.scopes)},
+            # Izin dikunci server, bukan dari permintaan klien. Facebook Login for Business memakai
+            # config_id (izin diatur di configuration app); tanpa config_id pakai scope dipisah koma.
+            extra_authorize_params=(
+                {"config_id": settings.fb_login_config_id}
+                if settings.fb_login_config_id
+                else {"scope": ",".join(settings.scopes)}
+            ),
             client_storage=client_storage if client_storage is not None else build_client_storage(settings),
             jwt_signing_key=settings.jwt_signing_key,
             require_authorization_consent=True,
             token_expiry_threshold_seconds=REFRESH_BEFORE_S,
         )
+
+    def _build_upstream_authorize_url(self, txn_id: str, transaction: dict[str, Any]) -> str:
+        """Dengan config_id, buang `scope` sama sekali: izin hanya dari configuration app, klien tak bisa menambah."""
+        url = super()._build_upstream_authorize_url(txn_id, transaction)
+        if not self._settings.fb_login_config_id:
+            return url
+        base, _, query = url.partition("?")
+        params = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "scope"]
+        return f"{base}?{urlencode(params)}"
 
     def _create_upstream_oauth_client(self) -> Any:
         return FacebookUpstreamClient(
