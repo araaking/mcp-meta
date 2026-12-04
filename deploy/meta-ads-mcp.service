@@ -1,7 +1,4 @@
-# TEMPLATE, BELUM DIPASANG. Pola sama dengan ~/work/google-ads-mcp/google-ads-mcp.service.
-# Pasang nanti (setelah Alfian setuju):
-#   sudo cp deploy/meta-ads-mcp.service /etc/systemd/system/meta-ads-mcp.service
-#   sudo systemctl daemon-reload && sudo systemctl enable --now meta-ads-mcp
+# Terpasang di /etc/systemd/system/meta-ads-mcp.service (4 Des 2026).
 # Prasyarat: file env sudah dibuat dari .env.example dan di-chmod 600 (berisi META_APP_SECRET dan signing key).
 [Unit]
 Description=Meta Ads MCP (remote, read-only) for claude.ai connector

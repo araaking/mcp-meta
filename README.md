@@ -135,11 +135,11 @@ Tanpa `--yes-live` script berhenti sebelum membaca token.
 
 ## Langkah deploy nanti (BELUM DIJALANKAN, hanya catatan)
 
-Mengikuti pola Google Ads MCP (`~/work/google-ads-mcp/*.service`, `nginx-site.conf`). Template siap pakai ada di `deploy/meta-ads-mcp.service` (bind 127.0.0.1:8772) dan `deploy/nginx-site.conf` (`meta-mcp.sozoskinclinic.com`). Semua langkah ini butuh persetujuan Alfian dan menyentuh sistem di luar folder ini.
+Mengikuti pola Google Ads MCP (`~/work/google-ads-mcp/*.service`, `nginx-site.conf`). Template siap pakai ada di `deploy/meta-ads-mcp.service` (bind 127.0.0.1:8772) dan `deploy/nginx-site.conf` (`mcp-meta.sozoskinclinic.com`). Semua langkah ini butuh persetujuan Alfian dan menyentuh sistem di luar folder ini.
 
 Rollback: `sudo systemctl disable --now meta-ads-mcp`, hapus site nginx lalu `sudo nginx -t && sudo systemctl reload nginx`, hapus connector di claude.ai, dan cabut akses app di Facebook (Settings > Business Integrations).
 
-1. DNS: A record `meta-mcp.sozoskinclinic.com` ke IP server (Cloudflare, sama seperti `ads-mcp`).
+1. DNS: A record `mcp-meta.sozoskinclinic.com` ke IP server (Cloudflare, sama seperti `ads-mcp`).
 2. Salin kode ke lokasi tetap, buat venv di sana (`uv pip install -e .`), buat `meta-ads-mcp.env` (chmod 600) dari `.env.example`.
 3. systemd (`/etc/systemd/system/meta-ads-mcp.service`):
    ```ini

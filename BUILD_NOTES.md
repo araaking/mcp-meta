@@ -108,7 +108,7 @@ Semuanya mengikuti dokumentasi/ingatan, tidak dites ke API. Harus dicoba sekali 
 - Fencing: default hanya teks bebas (body, message, title, description, link_description, caption, text, extra_data) yang dibungkus `<untrusted_data>`. Nama campaign/ad set/ad/akun/page polos, kecuali `META_MCP_FENCE_NAMES=1`. `content_notice` hanya muncul kalau ada yang dibungkus.
 - Tren: reach mingguan bernama `reach_sum_daily`, dengan catatan bukan reach unik.
 - `scripts/verify_live.py` (belum pernah dijalankan, perlu `--yes-live`): uji 12 tool sekali ke Meta sungguhan + total 7 hari untuk dicocokkan dengan Ads Manager. Logikanya diuji dengan mock (`tests/test_verify_live.py`).
-- Template deploy: `deploy/meta-ads-mcp.service` (127.0.0.1:8772), `deploy/nginx-site.conf` (`meta-mcp.sozoskinclinic.com`). Belum dipasang.
+- Template deploy: `deploy/meta-ads-mcp.service` (127.0.0.1:8772), `deploy/nginx-site.conf` (`mcp-meta.sozoskinclinic.com`). Belum dipasang.
 - File backup uji mutasi di scratch sudah dihapus.
 - Catatan sampingan: google-ads-mcp (8771) listen di 0.0.0.0, bukan loopback. Tidak diubah, perlu dicek terpisah.
 
@@ -119,3 +119,9 @@ Pemeriksaan: `ruff check src tests scripts` bersih, `mypy` bersih (13 file), `py
 - Facebook Login for Business: env baru `META_FB_LOGIN_CONFIG_ID`. Kalau diisi, URL authorize memakai `config_id` dan parameter `scope` dibuang (izin hanya dari configuration app, klien tidak bisa menambah). Test `test_authorize_url_uses_config_id_for_login_for_business`.
 - Default scope (tanpa config_id) jadi `ads_read,pages_show_list`, sesuai configuration `mcp-readonly` di app `sozo-mcp-ads`. `email` dan `instagram_basic` tidak tersedia di configuration itu, jadi allowlist pakai `META_MCP_ALLOWED_FB_USER_IDS` dan `ads_get_ig_accounts` bisa kosong.
 - `ruff`, `mypy` bersih, `pytest -q` 88 lulus.
+
+## Deploy v0.1.2 (4 Des 2026)
+
+- Domain final `mcp-meta.sozoskinclinic.com` (DNS dibuat Alfian dengan nama itu). Redirect URI app Meta: `https://mcp-meta.sozoskinclinic.com/auth/callback`.
+- Terpasang: `/etc/systemd/system/meta-ads-mcp.service` (127.0.0.1:8772), nginx `/etc/nginx/sites-available/mcp-meta` + SSL certbot, timer `meta-ads-usage-push.timer` (tiap 10 menit ke Sheet "LOG MCP ADS" tab "Meta Usage Log").
+- Env `meta-ads-mcp.env` (chmod 600, tidak di-commit). App Secret diisi lewat `scripts/set_app_secret.py`.

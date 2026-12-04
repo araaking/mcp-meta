@@ -1,0 +1,9 @@
+[Unit]
+Description=Push Meta Ads MCP usage log to Google Sheet (LOG MCP ADS, tab Meta Usage Log)
+
+[Service]
+Type=oneshot
+User=admin
+WorkingDirectory=/home/admin/work/mcp-meta-sozo/server
+Environment=META_MCP_DATA_DIR=/home/admin/work/mcp-meta-sozo/server/data
+ExecStart=/usr/bin/python3 /home/admin/work/mcp-meta-sozo/server/scripts/push_usage_to_sheet.py
