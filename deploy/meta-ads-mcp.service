@@ -1,0 +1,27 @@
+# TEMPLATE, BELUM DIPASANG. Pola sama dengan ~/work/google-ads-mcp/google-ads-mcp.service.
+# Pasang nanti (setelah Alfian setuju):
+#   sudo cp deploy/meta-ads-mcp.service /etc/systemd/system/meta-ads-mcp.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now meta-ads-mcp
+# Prasyarat: file env sudah dibuat dari .env.example dan di-chmod 600 (berisi META_APP_SECRET dan signing key).
+[Unit]
+Description=Meta Ads MCP (remote, read-only) for claude.ai connector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=admin
+WorkingDirectory=/home/admin/work/mcp-meta-sozo/server
+# chmod 600 /home/admin/work/mcp-meta-sozo/server/meta-ads-mcp.env (jangan di-commit, jangan dibagikan)
+EnvironmentFile=/home/admin/work/mcp-meta-sozo/server/meta-ads-mcp.env
+# Bind hanya ke loopback; nginx yang menghadap internet. Cek dulu port 8772 bebas: ss -ltn | grep 8772
+Environment=META_MCP_HOST=127.0.0.1
+Environment=META_MCP_PORT=8772
+Environment=META_MCP_DATA_DIR=/home/admin/work/mcp-meta-sozo/server/data
+ExecStart=/home/admin/work/mcp-meta-sozo/server/.venv/bin/meta-ads-mcp http
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

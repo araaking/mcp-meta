@@ -1,0 +1,84 @@
+NOTICE
+======
+
+meta-ads-mcp-sozo (kode proyek ini) berlisensi MIT. Bagian di bawah memuat atribusi untuk
+kode/pola dari proyek lain yang diport atau diadaptasi. Dependency yang dipasang lewat pip
+(fastmcp, httpx, cryptography, jsonschema, dst.) punya lisensi masing-masing dan tidak disalin
+ke repo ini.
+
+1. Kode MIT yang diport ke Python (atribusi wajib)
+--------------------------------------------------
+
+a) byadsco/meta-ads-mcp  https://github.com/byadsco/meta-ads-mcp
+   Copyright (c) 2025 ByAds - Santiago Bastidas (https://byads.co)
+   (tanda hubung menggantikan em dash pada baris hak cipta aslinya)
+   Diport dari:
+   - src/meta/currency.ts                    -> src/meta_ads_mcp/currency.py (tabel offset mata uang Meta, 66 baris)
+   - src/meta/rate-limiter.ts                -> src/meta_ads_mcp/throttle.py (RateLimiter, tangga jeda)
+   - src/meta/circuit-breaker.ts             -> src/meta_ads_mcp/throttle.py (CircuitBreaker)
+   - src/meta/errors.ts                      -> src/meta_ads_mcp/errors.py (klasifikasi error Graph)
+   - src/tools/insights-guardrails.ts        -> src/meta_ads_mcp/insights.py (guardrail insights)
+   - src/auth/meta-oauth.ts, oauth-provider.ts (desain) -> src/meta_ads_mcp/auth.py (long-lived 60 hari,
+     refresh 7 hari sebelum habis, scope dipisah koma; implementasi ditulis ulang di atas FastMCP OAuthProxy)
+
+b) gomarble-ai/facebook-ads-mcp-server  https://github.com/gomarble-ai/facebook-ads-mcp-server
+   Copyright (c) 2025 Gomarble
+   Pola yang dipakai:
+   - redaksi access_token di pesan error dan `raise ... from None` -> src/meta_ads_mcp/security.py, graph.py
+   - default use_unified_attribution_setting=true -> src/meta_ads_mcp/insights.py
+   - batch id lewat `GET /?ids=` -> src/meta_ads_mcp/tools.py
+
+c) mikusnuz/meta-ads-mcp  https://github.com/mikusnuz/meta-ads-mcp
+   Copyright (c) 2025 mikusnuz
+   Pola yang dipakai:
+   - report insights async dua langkah (buat job, poll async_status, baca hasil) -> src/meta_ads_mcp/insights.py
+   - parser header X-Business-Use-Case-Usage / x-fb-ads-insights-throttle / X-App-Usage -> src/meta_ads_mcp/throttle.py
+
+Teks lisensi MIT (sama untuk ketiganya, dengan baris hak cipta di atas):
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. Kode Apache-2.0 yang diadaptasi
+----------------------------------
+
+Google Ads MCP (paket google-ads-mcp 0.0.6, dipasang di ~/.local/share/uv/tools/google-ads-mcp)
+   Copyright 2026 Google LLC. Licensed under the Apache License, Version 2.0
+   (http://www.apache.org/licenses/LICENSE-2.0).
+   Diadaptasi (bukan disalin utuh):
+   - ads_mcp/auth_storage.py   -> build_client_storage() di src/meta_ads_mcp/auth.py
+                                  (FileTreeStore + FernetEncryptionWrapper)
+   - ads_mcp/coordinator.py    -> ensure_subscriptions_listen() di src/meta_ads_mcp/server.py
+   Pola arsitektur (provider OAuth FastMCP, middleware usage log) juga mengikuti
+   ~/work/google-ads-mcp (run_logged.py), yang ditulis di lingkungan yang sama.
+
+3. Hanya ide, TIDAK ada kode yang disalin
+-----------------------------------------
+
+- pipeboard-co/meta-ads-mcp (BSL 1.1): token tidak jadi argumen tool, pembuangan URL `paging` dan
+  penggantian dengan cursor, validasi pasangan breakdown (platform_position wajib bersama
+  publisher_platform), mode compact yang membuang varian actions duplikat.
+- brijr/meta-mcp (tanpa lisensi): tidak ada yang dipakai selain pengamatan bahwa pendekatan JWT/cookie
+  sendiri tidak cocok untuk connector claude.ai.
+
+4. Skema tool
+-------------
+
+Nama, annotations dan inputSchema 12 tool di src/meta_ads_mcp/data/official_subset.json diambil dari
+daftar tool connector Meta Ads official (ditarik dari mcp.facebook.com/ads pada 4 Des 2026) supaya klien
+yang sudah terbiasa dengan tool official tidak perlu diubah. Deskripsi tool ditulis ulang sendiri.

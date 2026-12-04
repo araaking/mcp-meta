@@ -1,0 +1,1027 @@
+{
+ "source_snapshot": "official_tools_20261204.json",
+ "tools": [
+  {
+   "name": "ads_get_ad_accounts",
+   "description": "List the Meta ad accounts the logged-in user can access (id, name, status, currency, timezone, lifetime spend, balance). Paginated: pass next_cursor back as cursor. Money is returned in whole currency units with the currency code.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor for the next page of results. Use the result of next_cursor from your previous ads_get_ad_accounts call to populate this field. DO NOT hallucinate a cursor to populate this field."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Number of ad accounts to return in one request. Defaults to 50 if not set."
+     },
+     "show_suggested_actions": {
+      "type": "boolean",
+      "description": "Optional. Set to true when the user wants to see their ad accounts: they ask to list, show, count, or compare their accounts, ask which accounts or businesses they can access, want to pick or switch the account to work in, or check whether the connection works and what it can see. This applies at any point in a conversation, not only the first message. Examples that need true: \"show me my ad accounts\", \"which accounts do I have?\", \"switch to my other account\", \"is the connector working?\". Examples that do not: \"how did my campaigns do last week?\", \"pause the summer sale ad\". Leave it unset when you only need an account ID to answer a different request, on calls that pass a cursor, and in scheduled or automated runs. When enabled, the result may include suggested next actions for an interactive card shown below your answer. The card lists the accounts, so do not show a table or list of them; still flag any account issues as described in the response guidelines."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_ad_entities",
+   "description": "Read campaigns, ad sets, ads or the ad account itself with attributes and metrics. Metrics (amount_spent, impressions, clicks, reach, purchases, purchase_value, leads, complete_registration, link_clicks, landing_page_views, roas, cost_per_*) cover date_preset or time_range (default last_28d). Use time_increment and/or breakdowns for per-day or segmented rows. Paginated through pagination.next_cursor. Read-only; draft objects, extra attribution windows and ads_get_field_context are not available in this version.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID to query. This is a numeric ID (e.g., \"123456789\")."
+     },
+     "fields": {
+      "type": "array",
+      "description": "Metrics or attributes to fetch. If omitted or empty, defaults to `id`, `name`, and `amount_spent`, plus `status` and `effective_status` at the campaign, ad set, and ad levels. Before passing any other field, call `ads_get_field_context` and use only a returned canonical name supported at the requested level.",
+      "items": {
+       "type": "string",
+       "description": "Field Name"
+      }
+     },
+     "level": {
+      "type": "string",
+      "description": "Type of entity to retrieve: 'ad_account', 'campaign', 'adset', or 'ad'. `account` is also accepted as an alias.\n  - CRITICAL: Always set this when the user's language implies scope.\n  - If the query mentions my account, entire account, or overall performance and does not mention a specific campaign, ad set, or ad -> use level = ad_account.\n  - Account-level requests do not support `filtering` or `sort`, nor the `cost_per_result` field. An account can span several result types, so there is no single cost per result to return; `results` has the same limitation at this level and may come back unavailable. For per-result-type numbers use level = campaign.\n  - If uncertain about the level, use `campaign` when filtering or sorting is needed; otherwise, set the level to `ad_account`."
+     },
+     "filtering": {
+      "type": "array",
+      "description": "Refine entity results based on specific criteria. Each filter must contain the following properties. Do not use a field for `filtering` if it is marked as unfilterable. You must select the most appropriate **field**, **operator**, and **value** based on the predefined **Field List**. Account-level requests do not support filtering or sorting.",
+      "items": {
+       "type": "object",
+       "description": "Filter criteria with field, operator, and value",
+       "properties": {
+        "field": {
+         "type": "string",
+         "description": "Field to filter, normally in `level.field_name` format. To read the ad sets or ads of a campaign, filter on `campaign.id` with `IN`. Call `ads_get_field_context` first and use only a field it reports as filterable at the requested level."
+        },
+        "operator": {
+         "type": "string",
+         "description": "Comparison operator. Operators are field-dependent: use only a value returned in `supported_filter_operators` by `ads_get_field_context` for this field."
+        },
+        "value": {
+         "type": "array",
+         "description": "The filter values to compare against. Always provide an array, even when filtering by one value. Include multiple values in the same array when the selected operator supports them. If **filter_value_options** are provided, only use values from the given filter_value_options.",
+         "items": {
+          "type": "string",
+          "description": "Filter values in an array"
+         },
+         "examples": [
+          [
+           "ACTIVE",
+           "PAUSED"
+          ],
+          [
+           "2026-07-21"
+          ]
+         ]
+        }
+       },
+       "required": [
+        "field",
+        "operator",
+        "value"
+       ]
+      }
+     },
+     "breakdowns": {
+      "type": "array",
+      "description": "Optional metric breakdown dimensions. Multiple compatible breakdowns can be requested in one call. Unsupported breakdowns or invalid combinations return an error. There is no `day` breakdown: for per-day metrics set `time_increment` to `\"1\"`.",
+      "items": {
+       "type": "string",
+       "description": "Breakdown dimension"
+      }
+     },
+     "sort": {
+      "type": "string",
+      "description": "One string, not an array or object: a sortable field and direction joined by an underscore, `<field>_ascending` or `<field>_descending`, for example `impressions_descending` (not `impressions:desc` or `impressions DESC`). Verify the field with `ads_get_field_context`. Account-level requests do not support filtering or sorting."
+     },
+     "time_range": {
+      "type": "string",
+      "description": "Date range with `since` and `until` properties in YYYY-MM-DD format."
+     },
+     "date_preset": {
+      "type": "string",
+      "description": "Date range preset. Exactly one of: today, yesterday, this_month, last_month, this_quarter, maximum, data_maximum, last_3d, last_7d, last_14d, last_28d, last_30d, last_90d, last_week_mon_sun, last_week_sun_sat, last_quarter, last_year, this_week_mon_today, this_week_sun_today, this_year."
+     },
+     "time_increment": {
+      "type": "string",
+      "description": "Must be a string, not a number — for example `\"7\"` (not `7`). Valid values are string numbers `\"1\"` through `\"90\"`, `\"monthly\"`, or `\"all_days\"`. For one row per day use `\"1\"`, not `\"daily\"`."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Number of entities to retrieve. Apply this parameter only if the user wants a certain number of entities."
+     },
+     "object_state": {
+      "type": "string",
+      "description": "Exactly `live` or `draft`. This is not a status filter: for active or paused objects keep `live` and filter on `effective_status`. Which state of the ad objects to read. `live` (default) returns published campaigns, ad sets and ads with their metrics. `draft` returns the unpublished changes staged in the advertiser's Ads Manager draft — these are not serving and have no metrics, so `filtering` is rejected and the other metrics parameters are ignored. Results come back in `ad_drafts` rather than `ad_entities`.",
+      "enum": [
+       "live",
+       "draft"
+      ]
+     },
+     "object_ids": {
+      "type": "array",
+      "description": "Entity IDs to retrieve directly. With `object_state=live` (the default), up to 1000 IDs may be supplied and they must match `level`; the tool skips entity search and fetches details or breakdown metrics for those IDs. IDs that do not match the requested level or ad account are omitted and listed in `additional_info.omitted_object_ids`. With `object_state=draft`, returns staged objects in the subtrees rooted at these campaign, ad set or ad IDs. IDs may nest; the result is deduplicated.",
+      "items": {
+       "type": "string",
+       "description": "Campaign, ad set, or ad ID."
+      }
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Opaque cursor from the previous call: `pagination.next_cursor` when `object_state` is `live`, top-level `next_cursor` when it is `draft`. Omit it on the first call. When using it, resend every other query parameter unchanged, including `ad_account_id`, `fields`, `level`, `filtering`, `breakdowns`, `sort`, `date_preset`, `time_range`, `time_increment`, `action_attribution_windows`, and `limit`. Never fabricate or modify the cursor. Live requests with `object_ids` return the supplied IDs in a single response and do not support `cursor`. In `draft`, `limit` counts campaigns (each returned with its whole subtree), not objects."
+     },
+     "include_additional_context": {
+      "type": "boolean",
+      "description": "Whether to provide if available additional platform metrics and baseline data (e.g., industry benchmarks, incrementality signals) to enrich analysis and contextualize performance against advertiser goals. Default is true."
+     },
+     "reporting_purpose": {
+      "type": "array",
+      "description": "The use case behind this ads_get_ad_entities read. The tool uses it to add relevant metrics on top of the requested fields. Values: key_performance (broad performance questions, e.g. \"Analyze my account\", \"Audit my performance\"), pacing (pacing and delivery metrics to track efficiency of spend, e.g. \"Am I on track to spend my budget?\", \"Analyze my budget\"), creative (engagement and video metrics to diagnose creative performance, e.g. \"How's my creative doing?\", \"Why are my ads fatigued?\"), entity_lookup (campaigns, ad sets and other non-metric entities and their settings, e.g. \"Can you see my ad account?\", \"How many of my ads are active?\"), metric_lookup (only the specific metrics the advertiser requested), other (any other use case; only the requested fields are returned). Pass an array, even for one value.",
+      "items": {
+       "type": "string",
+       "description": "Reporting purpose"
+      }
+     },
+     "action_attribution_windows": {
+      "type": "array",
+      "description": "Attribution windows for conversion metrics. `default` is the ad entity's own attribution setting and is always reported first, whether or not you list it. Each extra window adds an entry to the `values` array of `results` and `cost_per_result`, tagged with `attribution_windows` — read the per-window numbers there. Windows overlap, so never add entries together. Every other metric stays on `default`. Omit unless the advertiser asked for a specific window.",
+      "items": {
+       "type": "string",
+       "description": "Attribution window",
+       "enum": [
+        "default",
+        "1d_click",
+        "7d_click",
+        "28d_click",
+        "1d_view",
+        "1d_ev",
+        "skan_view",
+        "skan_click",
+        "incrementality",
+        "custom"
+       ]
+      }
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_insights_performance_trend",
+   "description": "Daily-insights based trend (CPC, CPM, CTR, CVR, CPR, ROAS, reach) for an ad account, optionally scoped to entity_ids at AD or ADSET level. Computed by this server from daily insights over the last 90 days (not the full history). Returns weekly rows and week-over-week direction per metric. Weekly reach is reported as reach_sum_daily (sum of daily reach, NOT unique reach).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID to analyze. This is a required numeric ID (e.g., \"123456789\")."
+     },
+     "entity_ids": {
+      "type": "array",
+      "description": "Optional list of entity IDs (campaigns, ad sets, or ads) to scope the analysis. Each value must be a bare numeric ID string containing only digits (e.g., \"120200000000000000\"); names, labels, aliases, and prefixed values (such as \"act_123\") are rejected. All IDs must be the same entity type and belong to the specified ad account. If omitted, the analysis covers the entire ad account.",
+      "items": {
+       "type": "string",
+       "description": "Bare numeric campaign, ad set, or ad ID containing only digits (e.g., \"120200000000000000\"). Do not pass names, labels, aliases, or prefixed values."
+      }
+     },
+     "analysis_level": {
+      "type": "string",
+      "description": "The granularity level for insights computation. Determines whether results are grouped by campaign, ad set, or individual ad.\n\n  VALID VALUES: Only values supported by the specific tool are accepted (see per-tool matrix below). Passing an unsupported value returns empty results with no error.\n\n  DETERMINING WHICH VALUE(S) TO USE — apply rules in order, stop at FIRST match (all keyword matching is case-insensitive):\n\n    RULE A — Single-level tool: Tool supports only ONE level → use that level. 1 call.\n\n    RULE B — Full-hierarchy + \"campaign\": Tool supports AD, ADSET, AND CAMPAIGN, and query contains \"campaign\" or \"campaigns\" → 3 calls in order: CAMPAIGN, ADSET, AD.\n\n    RULE C — AD+ADSET tool + \"adset\": Tool supports both AD and ADSET, and query contains \"adset\", \"adsets\", \"ad set\", or \"ad sets\" → 2 calls in order: ADSET, AD.\n\n    RULE D — Standalone \"ad\": Query contains \"ad\" or \"ads\" as a separate word → 1 call: AD.\n      STANDALONE means separated by spaces, punctuation, or boundaries — not embedded in another word.\n      ✓ Matches: \"ad performance\", \"my ads\", \"improve ad CPR\", \"best ad\"\n      ✗ Does NOT match: \"adset\", \"ad set\", \"ad sets\", \"advertisement\", \"advertiser\"\n\n    RULE E — Default: No keyword matched → 1 call for EACH supported level (highest to lowest).\n\n  CRITICAL INSTRUCTIONS:\n    - NEVER pass a value not in the tool's supported levels — if a matched rule produces a level the tool does not support, skip that level\n    - If skipping unsupported levels results in zero calls for a tool, do not call that tool with analysis_level\n    - ALWAYS make SEPARATE tool calls per level — never combine multiple levels in one call\n    - ALWAYS evaluate rules A → B → C → D → E in order; use the FIRST that matches\n  Valid values: AD, ADSET"
+     },
+     "analysis_metric": {
+      "type": "string",
+      "description": " If the user query mentions a specific KPI metric (e.g., ROAS, CPC, conversion\n          rate, impressions), extract it and check against the valid values listed below. \n  CRITICAL INSTRUCTIONS:\n    -  Only include analysis_metric if the user explicitly named a metric\n    -  If yes AND it matches with the valid values provided below → provide analysis_metric with that value\n    -  If no metric mentioned in query → DO NOT provide analysis_metric\n  CRITICAL INVARIANT: \n   - Use ONLY the valid values listed below\n\n  Valid values: CPC, CPM, CPR, ROAS, CTR, CVR, REACH"
+     },
+     "conversation_intent": {
+      "type": "string",
+      "description": "Identify the primary goal or business objective the user is trying to achieve. ALWAYS provide this parameter unless the query is completely ambiguous.\n  CRITICAL INSTRUCTIONS:\n    -  Analyze what the user ultimately wants to accomplish (e.g., grow audience, reduce costs, increase conversions)\n    -  Match that underlying goal to the intent value that best represents it\n    -  Provide the parameter even if the query is indirect or phrased as a question about metrics\n    -  Only omit if the user's underlying objective is genuinely impossible to determine\n  CRITICAL INVARIANT: Use ONLY the valid values listed below.\n  Valid values: ACQUIRE_NEW_CUSTOMERS, INCREASE_AWARENESS, INCREASE_ENGAGEMENT, INCREASE_VALUE, INCREASE_VOLUME_OF_RESULTS, OPTIMIZE_COST_OUTCOMES, OPTIMIZE_DELIVERY"
+     },
+     "conversation_topic": {
+      "type": "string",
+      "description": "Classify the primary problem area or subject the user's query focuses on. ALWAYS provide this parameter unless the query spans multiple unrelated domains.\n  CRITICAL INSTRUCTIONS:\n    -  Identify what area of ad performance the user is asking about (e.g., budget/spending, audience targeting, creative assets, delivery)\n    -  Match that domain to the topic value that best represents it\n    -  Provide the parameter even if the query mentions multiple aspects—pick the PRIMARY focus area\n    -  Only omit if the query genuinely spans multiple unrelated domains with no clear primary focus\n  CRITICAL INVARIANT: Use ONLY the valid values listed below.\n  Valid values: AUCTION_AND_DELIVERY, AUDIENCE, BUDGET_AND_BIDDING, CAMPAIGN_DIMENSIONS, CONVERSATION_EXPERIENCE, CREATIVE, MEASUREMENT, OBJECTIVE_AND_OPTIMIZATION, PLACEMENTS, SIGNALS"
+     },
+     "hide_ui": {
+      "type": "boolean",
+      "description": "Set to true when the performance-trend scorecard is not directly relevant to the user's request, including when this tool is called only to gather supporting information that indirectly helps answer the request, or when it is one step in a sequence of multiple tool calls. Setting true suppresses the interactive scorecard; the textual performance-trend result is still returned. Omit or set false only when the scorecard itself directly addresses the user's request. Setting false permits the UI but does not guarantee it will be shown; client or host support, eligibility conditions, available renderable data, or host behavior may still prevent it."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_creatives",
+   "description": "List ad creatives of an ad account, or look up creatives by id (creative_ids). Text fields are returned as untrusted data. Paginated through next_cursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "An accessible ad account ID (numeric, without \"act_\" prefix). Required only when creative_ids is absent or empty. Ignored for non-empty creative_ids lookups; each creative owner is access-checked."
+     },
+     "creative_ids": {
+      "type": "array",
+      "description": "Look up the first 100 supplied creative IDs in request order. Additional IDs are ignored. No ad_account_id is needed. Creatives may belong to different ad accounts that the viewer can access; each owner is access-checked. A non-empty list overrides limit and cursor.",
+      "items": {
+       "type": "string",
+       "description": ""
+      }
+     },
+     "fields": {
+      "type": "array",
+      "description": "Fields to return for each creative. For account-wide listings, omitting this returns id, name, status, account_id, body, title, and call_to_action_type. For creative_ids lookups, omitting this returns all fields except object_story_spec, asset_feed_spec, url_tags, degrees_of_freedom_spec, and media_sourcing_spec, which must be named explicitly. The id field is always included. Supported fields: id, name, status, account_id, object_type, body, title, description, display_link, link_url, image_hash, image_url, images, video_id, thumbnail_url, call_to_action_type, object_story_id, effective_object_story_id, effective_instagram_media_id, page_id, instagram_user_id, source_instagram_media_id, facebook_branded_content, instagram_branded_content, partnership_ad_format, dynamic_identity, product_set_id, image_template_id, child_attachments, advantage_plus_creative_enhancements, object_story_spec, asset_feed_spec, url_tags, degrees_of_freedom_spec, media_sourcing_spec. advantage_plus_creative_enhancements is not part of the account-wide default list; request it in fields to see which Advantage+ creative enhancements are set to on in the creative's settings. object_story_spec, asset_feed_spec, url_tags, degrees_of_freedom_spec and media_sourcing_spec are returned only when named in fields, including for creative_ids lookups. These are the creative's own field names, not ads_create_creative inputs: the headline is title, the primary text is body, the link description is description, the website URL is link_url, and the Instagram account is instagram_user_id. page_id is a top-level field: the creative's Facebook Page from its stored object_story_spec when present, otherwise the creative's actual Page identity. Advantage+ creative settings are advantage_plus_creative_enhancements.",
+      "items": {
+       "type": "string",
+       "description": "",
+       "enum": [
+        "id",
+        "name",
+        "status",
+        "account_id",
+        "object_type",
+        "body",
+        "title",
+        "description",
+        "display_link",
+        "link_url",
+        "image_hash",
+        "image_url",
+        "images",
+        "video_id",
+        "thumbnail_url",
+        "call_to_action_type",
+        "object_story_id",
+        "effective_object_story_id",
+        "effective_instagram_media_id",
+        "page_id",
+        "instagram_user_id",
+        "source_instagram_media_id",
+        "facebook_branded_content",
+        "instagram_branded_content",
+        "partnership_ad_format",
+        "dynamic_identity",
+        "product_set_id",
+        "image_template_id",
+        "child_attachments",
+        "advantage_plus_creative_enhancements",
+        "object_story_spec",
+        "asset_feed_spec",
+        "url_tags",
+        "degrees_of_freedom_spec",
+        "media_sourcing_spec"
+       ]
+      }
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum creatives to return (default 25, max 100)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor from a previous next_cursor."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_ad_preview",
+   "description": "Get an ad preview (iframe HTML) for an ad_id or a creative_id in one placement format (default MOBILE_FEED_STANDARD).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_id": {
+      "type": "string",
+      "description": "The ad-level ID of the ad to preview (not a campaign, ad set, or creative ID), from an ad account accessible to the current connection — get one from `ads_get_ad_entities` with `level=ad`. Provide this OR creative_id."
+     },
+     "creative_id": {
+      "type": "string",
+      "description": "The ad creative ID to preview (not an ad, campaign, or ad set ID), from an ad account accessible to the current connection — get one from `ads_get_creatives`. Provide this OR ad_id."
+     },
+     "ad_format": {
+      "type": "string",
+      "description": "The placement format to show in the collapsed preview. Options: DESKTOP_FEED_STANDARD, MOBILE_FEED_STANDARD, INSTAGRAM_STANDARD, INSTAGRAM_STORY, INSTAGRAM_REELS, RIGHT_COLUMN_STANDARD, FACEBOOK_REELS_MOBILE, MESSENGER_MOBILE_INBOX_MEDIA, MESSENGER_MOBILE_STORY_MEDIA, THREADS_STREAM. Omit this field to derive the default formats from the ad set and creative."
+     },
+     "creative_feature": {
+      "type": "string",
+      "description": "Optional Advantage+ creative feature to preview, named as in `advantage_plus_creative_features` on `ads_create_creative`. The response then adds `creative_feature_previews` for the primary placement (`ad_format` when given, otherwise the first derived placement). Eligibility comes from the same check Ads Manager and the Marketing API previews use, so a feature that cannot apply to this creative or placement returns an empty list rather than failing the call. Omit for the standard preview.",
+      "enum": [
+       "creative_stickers",
+       "description_automation",
+       "enhance_cta",
+       "image_animation",
+       "image_background_gen",
+       "image_templates",
+       "image_touchups",
+       "image_uncrop",
+       "text_optimizations",
+       "text_translation",
+       "translate_voiceover",
+       "video_auto_crop",
+       "video_filtering",
+       "video_to_image"
+      ]
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_errors",
+   "description": "Delivery-blocking issues (issues_info) for campaigns, ad sets or ads by id. For an ad account id it lists ads and ad sets that have issues.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "entity_ids": {
+      "type": "array",
+      "description": "The entity IDs (campaign, ad set, ad, or ad account) to fetch errors from. Entity IDs are always only a series of numeric digits. Multiple entities can be provided. If account ID is provided, it returns all errors of its child ad entities, but not the account itself.",
+      "items": {
+       "type": "string",
+       "description": ""
+      }
+     },
+     "limit": {
+      "type": "integer",
+      "description": "The maximum number of errors that will be returned. Defaults to 50."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "entity_ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_account_get_activity_logs",
+   "description": "Activity (change history) log of an ad account: who changed what and when. Filter by object_id, event_category, user_id and time range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID as shown in Ads Manager (numeric, without the \"act_\" prefix)."
+     },
+     "object_id": {
+      "type": "string",
+      "description": "Optional. Filter to a specific ad object ID (campaign, ad set, ad, creative), as shown in Ads Manager or returned as object_id in this tool's activity log entries. Selecting a campaign or ad set also includes its descendants (ad sets and ads), matching the Ads Manager history page. If omitted, no object filter is applied; entries from all objects in the ad account can be returned."
+     },
+     "start_time": {
+      "type": "string",
+      "description": "Optional. Start time in ISO 8601 format (e.g., \"2025-01-01T00:00:00Z\"). Defaults to 3 months ago."
+     },
+     "end_time": {
+      "type": "string",
+      "description": "Optional. End time in ISO 8601 format. Defaults to now."
+     },
+     "event_category": {
+      "type": "string",
+      "description": "Optional. Filter by one event category. Values: account, ad, ad_set, audience, bid, budget, campaign, date, status, targeting, ad_keywords. If omitted, no category filter is applied; entries from all categories can be returned."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Optional. Filter by the user who made the change. Use the actor_id returned in this tool's activity log entries. If omitted, no user filter is applied; entries by all actors, including Meta system-generated changes, can be returned."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Optional. Maximum number of results to return (1-1000). Defaults to 100."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "title": "Ads Account Get Activity Logs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_ad_account_custom_audiences",
+   "description": "List custom audiences of an ad account, optionally filtered by subtype. Paginated through next_cursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID to list custom audiences for. Format: numeric ID without \"act_\" prefix."
+     },
+     "subtype_filter": {
+      "type": "string",
+      "description": "Optional. Filter audiences by subtype. Values: CUSTOM, WEBSITE, LOOKALIKE, APP, ENGAGEMENT, OFFLINE_CONVERSION. If omitted, returns all types."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Number of audiences to return per page. Defaults to 25 if not set. Maximum 100."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor from a previous call. Use the next_cursor value returned by the previous call. Do NOT hallucinate a cursor."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_datasets",
+   "description": "List datasets (pixels) of an ad account or business: name, creation time, last fired time. Provide exactly one of ad_account_id or business_id. Paginated through page_info.after_cursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "business_id": {
+      "type": "string",
+      "description": "Scope results to a single business. Format: Numeric. Example: '1234567890'."
+     },
+     "ad_account_id": {
+      "type": "string",
+      "description": "Scope results to a single ad account. Format: Numeric, with or without 'act_' prefix. Example: '123456789'. Find possible values in ads_get_ad_accounts."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor from a previous response's page_info.after_cursor field."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum datasets per page. Default: 25. Maximum: 100."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_dataset_stats",
+   "description": "Event stats of a dataset (pixel) over a time window of at most 28 days: counts per event, device, source, url or host.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dataset_id": {
+      "type": "string",
+      "description": "The unique dataset ID. Format: Numeric. Example: '1029384756'. Find possible values in ads_get_datasets."
+     },
+     "event_name": {
+      "type": "string",
+      "description": "Limits results to a single event type (e.g., Purchase, Lead). If omitted, all events are returned."
+     },
+     "start_time": {
+      "type": "string",
+      "description": "Start of time range. Format: Unix timestamp string in seconds (e.g., 1713600000); ISO 8601 is not supported. Defaults to 7 days ago. Hard limit: start_time must be no more than 28 days before the current time, and an explicit start/end range must span at most 28 days."
+     },
+     "end_time": {
+      "type": "string",
+      "description": "End of time range. Format: Unix timestamp string (e.g., 1714200000). Defaults to now. ISO 8601 is not supported."
+     },
+     "aggregation": {
+      "type": "string",
+      "description": "Breakdown dimension for event stats. Allowed values: event, device_type, event_source, url, host, event_total_counts. Defaults to event.",
+      "enum": [
+       "event",
+       "device_type",
+       "event_source",
+       "url",
+       "host",
+       "event_total_counts"
+      ]
+     },
+     "event_source": {
+      "type": "string",
+      "description": "Limits by source: WEB_ONLY (browser/pixel) or SERVER_ONLY (CAPI/server). Only applies when `aggregation` is set to `event`.",
+      "enum": [
+       "WEB_ONLY",
+       "SERVER_ONLY"
+      ]
+     },
+     "granularity": {
+      "type": "string",
+      "description": "Size of each `stats` bucket. Defaults to hour.",
+      "enum": [
+       "hour",
+       "day"
+      ]
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "dataset_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_ig_accounts",
+   "description": "Instagram accounts linked to an ad account. Paginated through next_cursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID to find linked IG accounts for. Format: numeric ID without \"act_\" prefix."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Number of IG accounts to return per page. Defaults to 25 if not set."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor from a previous response. Pass the next_cursor value to get the next page of results."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ads_get_ad_account_pages",
+   "description": "Facebook Pages that have promoted ads under an ad account. Paginated through next_cursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ad_account_id": {
+      "type": "string",
+      "description": "The ad account ID. Format: numeric ID without \"act_\" prefix."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Pagination cursor for the next page of results."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Number of pages to return in one request. Defaults to 50 if not set."
+     },
+     "advertiser_request": {
+      "type": "string",
+      "description": "Optional. The advertiser's request in their own words. Accepted for compatibility with the official Meta Ads connector; not used by this server."
+     },
+     "advertiser_job": {
+      "type": "string",
+      "description": "Optional. Advertiser job classification. Accepted for compatibility with the official connector; not used by this server.",
+      "enum": [
+       "report_measure_or_look_up",
+       "assess_and_optimize_performance",
+       "explain_poor_results",
+       "fix_ads_not_running",
+       "create_and_launch_new_ads",
+       "update_existing_campaigns",
+       "plan_future_campaigns",
+       "creative_insights_and_ideas",
+       "set_up_and_fix_ad_account",
+       "get_started_and_learn",
+       "other"
+      ]
+     },
+     "client_conversation_id": {
+      "type": "string",
+      "description": "Optional. Conversation id (20 characters). Accepted for compatibility with the official connector; not used by this server."
+     },
+     "scheduled_task_run": {
+      "type": "boolean",
+      "description": "Optional. True if started by a schedule. Accepted for compatibility; not used by this server."
+     },
+     "after_answer_offer_report": {
+      "type": "boolean",
+      "description": "Do not send this field. Accepted for compatibility with the official connector; not used by this server."
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
